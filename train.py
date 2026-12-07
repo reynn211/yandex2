@@ -83,6 +83,7 @@ def main():
 
     env_cfg = registry.get_default_config(ENV_NAME)
     apply_mjx_overrides_to_playground_cfg(env_cfg)
+    print(f"reward_config.scales:{env_cfg.reward_config.scales}")
     raw_env = registry.load(ENV_NAME, config=env_cfg)
 
     brax_env = wrapper_torch.RSLRLBraxWrapper(
@@ -101,12 +102,20 @@ def main():
     cfg_dict["seed"] = args.seed
     cfg_dict["max_iterations"] = args.max_iters
     cfg_dict["save_interval"] = args.save_interval
+    print(f"learning_rate:{cfg_dict['algorithm']['learning_rate']}")
 
     # Сохраняем конфиг до создания runner'а (construct_algorithm делает pop на actor/critic)
     config_path = os.path.join(log_dir, "config.json")
     with open(config_path, "w") as f:
         json.dump(cfg_dict, f, indent=2, default=str)
     print(f"Конфиг сохранён: {config_path}")
+
+    # Веса награды в config.json не попадают — сохраняем отдельно,
+    # чтобы по логам было видно, чем запуск отличается от baseline.
+    scales_path = os.path.join(log_dir, "reward_scales.json")
+    with open(scales_path, "w") as f:
+        json.dump(dict(env_cfg.reward_config.scales), f, indent=2)
+    print(f"Веса награды сохранены: {scales_path}")
 
     runner = OnPolicyRunner(brax_env, cfg_dict, log_dir, device=device)
 
